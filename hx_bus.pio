@@ -1,0 +1,63 @@
+; ============================================================================
+; hx8357d_bus.pio
+; 8-bit Intel 8080 parallel write for HX8357D on RP2040 PIO
+;
+; Timing (at 125 MHz, 8 ns per cycle):
+;   cycle 1 : data driven on D0-D7, WR HIGH (setup time)
+;   cycle 2 : WR LOW  (data stable, strobe begins)
+;   cycle 3 : WR LOW  (hold)
+;   cycle 4 : WR HIGH (latch on rising edge)
+;
+; This matches the HX8357D requirement that data be stable BEFORE WR falls.
+; ============================================================================
+
+.program hx8357d_bus
+.side_set 1                 ; 1 side-set bit = WR pin
+
+.wrap_target
+    out pins, 8  side 1     ; drive data, WR HIGH (data setup time)
+    nop          side 0
+    nop          side 1     ; WR HIGH (latch)
+.wrap
+
+% c-sdk {
+#include "hardware/clocks.h"
+#include "hardware/pio.h"
+#include "hardware/dma.h"
+
+static inline void hx8357d_bus_program_init(
+        PIO pio, uint sm, uint offset,
+        uint pin_d0, uint pin_wr,
+        uint32_t freq_hz)
+{
+    pio_sm_config c = hx8357d_bus_program_get_default_config(offset);
+
+    pio_sm_set_consecutive_pindirs(pio, sm, pin_d0, 8, true);
+    sm_config_set_out_pins(&c, pin_d0, 8);
+
+    pio_gpio_init(pio, pin_wr);
+    pio_sm_set_consecutive_pindirs(pio, sm, pin_wr, 1, true);
+    sm_config_set_sideset_pins(&c, pin_wr);
+
+    for (uint i = 0; i < 8; ++i) {
+        pio_gpio_init(pio, pin_d0 + i);
+    }
+
+    sm_config_set_out_shift(&c, true,   // shift right
+                                true,   // autopull
+                                8);     // threshold = 8 bits
+
+    sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_TX);
+
+    float div = (float)clock_get_hz(clk_sys) / (float)freq_hz;
+    sm_config_set_clkdiv(&c, div);
+
+    pio_sm_init(pio, sm, offset, &c);
+    pio_sm_set_enabled(pio, sm, true);
+}
+
+static inline uint hx8357d_bus_dreq(PIO pio, uint sm) {
+    return pio_get_dreq(pio, sm, true);
+}
+
+%}
