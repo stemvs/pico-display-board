@@ -436,8 +436,11 @@ int main()
     }
 
     cyw43_arch_enable_sta_mode();
-    // cyw43_wifi_pm(&cyw43_state, CYW43_AGGRESSIVE_PM);
-    cyw43_wifi_pm(&cyw43_state, CYW43_NO_POWERSAVE_MODE);
+    cyw43_wifi_pm(&cyw43_state, CYW43_AGGRESSIVE_PM);
+    cyw43_arch_gpio_put(1, true);
+    auto val = cyw43_arch_gpio_get(2);
+    cyw43_arch_gpio_put(0, val);
+    // cyw43_wifi_pm(&cyw43_state, CYW43_NO_POWERSAVE_MODE);
 
     //.cyw43_wifi_pm(&cyw43_state, cyw43_pm_value(CYW43_PM1_POWERSAVE_MODE, 2000, 1, 1, 10));
 
