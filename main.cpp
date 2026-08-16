@@ -1,21 +1,10 @@
 #include <string>
 #include <stdio.h>
-#include <stdlib.h>
 #include <pico/multicore.h>
-#include "pico/stdlib.h"
 #include "pico/cyw43_arch.h"
-#include "lwip/tcpip.h"
-#include "lwip/tcp.h"
-#include "lwip/sockets.h"
-#include "lwip/inet.h"
-#include "lwip/ip4_addr.h"
-#include "lwip/pbuf.h"
 #include "hardware/clocks.h"
-#include "hardware/vreg.h"
 
-// #include "lcd1602.h"
 #include "server.h"
-#include "demo.h"
 #include "hx8357d.h"
 
 // extern "C" lcd::lcd1602* lcd_ctrl;
